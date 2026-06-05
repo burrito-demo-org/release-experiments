@@ -1,0 +1,40 @@
+runner:
+  action: "apply"
+  layer:
+    name: test
+    namespace: default
+  image:
+    repository: test-repository
+    tag: test-tag
+    pullPolicy: Always
+  sshKnownHostsConfigMapName: burrito-ssh-known-hosts
+
+controller:
+  namespaces:
+    - default
+    - burrito
+  timers:
+    driftDetection: 20m
+    onError: 1m
+    waitAction: 1m
+    failureGracePeriod: 15s
+    credentialsTTL: 1h
+  defaultSyncWindows:
+    - kind: "deny"
+      schedule: "0 0 * * *"
+      duration: "1h"
+      layers: ["layer1", "layer2"]
+      actions: ["plan", "apply"]
+  terraformMaxRetries: 5
+  maxConcurrentReconciles: 1
+  maxConcurrentRunnerPods: 0
+  types: ["layer", "repository", "run", "pullrequest"]
+  leaderElection:
+    enabled: true
+    id: 6d185457.terraform.padok.cloud
+  metricsBindAddress: ":8080"
+  healthProbeBindAddress: ":8081"
+  kubernetesWebhookPort: 9443
+
+server:
+  addr: ":9090"

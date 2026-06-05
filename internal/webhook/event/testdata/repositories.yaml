@@ -1,0 +1,124 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  name: burrito
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:padok-team/burrito-examples.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  name: burrito-examples-2
+  namespace: default
+spec:
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:padok-team/burrito-examples.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  name: other-repo-1
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:example/other-repo.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  name: other-repo-2
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:example/other-repo.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  metadata:
+    # This annotation should be removed by webhook on PR closed
+    webhook.terraform.padok.cloud/sync-feature--branch: "Mon May  8 11:21:53 UTC 2023"
+  name: burrito-closed-single-pr
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:padok-team/burrito-closed-single-pr.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  metadata:
+    # This annotation should be removed by webhook on PR closed
+    webhook.terraform.padok.cloud/sync-feature--branch: "Mon May  8 11:21:53 UTC 2023"
+  name: burrito-closed-multi-pr-1
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:padok-team/burrito-closed-multi-pr.git
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  labels:
+    app.kubernetes.io/instance: in-cluster-burrito
+  metadata:
+    # This annotation should be removed by webhook on PR closed
+    webhook.terraform.padok.cloud/sync-feature--branch: "Mon May  8 11:21:53 UTC 2023"
+  name: burrito-closed-multi-pr-2
+  namespace: default
+spec:
+  overrideRunnerSpec:
+    imagePullSecrets:
+      - name: ghcr-creds
+  repository:
+    secretName: burrito-repo
+    url: git@github.com:padok-team/burrito-closed-multi-pr.git
+  terraform:
+    enabled: true

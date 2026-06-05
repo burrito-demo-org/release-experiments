@@ -1,0 +1,176 @@
+{{ $configChecksum := (include (print $.Template.BasePath "/config.yaml") . | sha256sum) }}
+
+{{- with mergeOverwrite (deepCopy .Values.global) .Values.datastore }}
+{{- if .tls.enabled }}
+{{- $_ := set .deployment.livenessProbe.httpGet "scheme" "HTTPS" }}
+{{- $_ := set .deployment.readinessProbe.httpGet "scheme" "HTTPS" }}
+{{- else }}
+{{- $_ := set .deployment.livenessProbe.httpGet "scheme" "HTTP" }}
+{{- $_ := set .deployment.readinessProbe.httpGet "scheme" "HTTP" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: burrito-datastore
+  {{- with mergeOverwrite (deepCopy .metadata) .deployment.metadata }}
+  labels:
+    {{- toYaml .labels | nindent 4}}
+  annotations:
+    {{- toYaml .annotations | nindent 4}}
+  {{- end }}
+spec:
+  {{- if not .deployment.autoscaling.enabled }}
+  replicas: {{ .deployment.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- toYaml .metadata.labels | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/burrito-config: {{ $configChecksum }}
+        {{- toYaml .deployment.podAnnotations | nindent 8 }}
+      labels:
+        {{- toYaml .metadata.labels | nindent 8 }}
+    spec:
+      {{- with .deployment.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: burrito-datastore
+      securityContext:
+        {{- toYaml .deployment.podSecurityContext | nindent 8 }}
+      containers:
+        - name: burrito
+          command:
+            {{- toYaml .deployment.command | nindent 12 }}
+          args:
+            {{- toYaml .deployment.args | nindent 12 }}
+          securityContext:
+            {{- toYaml .deployment.securityContext | nindent 12 }}
+          image: "{{ .deployment.image.repository }}:{{ .deployment.image.tag | default $.Chart.AppVersion }}"
+          imagePullPolicy: {{ .deployment.image.pullPolicy }}
+          ports:
+            {{- toYaml .deployment.ports | nindent 12 }}
+          {{- if eq .deployment.mode "Release" }}
+          livenessProbe:
+            {{- toYaml .deployment.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .deployment.readinessProbe | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .deployment.resources | nindent 12 }}
+          env:
+            {{- toYaml .deployment.env | nindent 12 }}
+          envFrom:
+            {{- toYaml .deployment.envFrom | nindent 12 }}
+          volumeMounts:
+            - name: burrito-config
+              mountPath: /etc/burrito
+              readOnly: true
+            {{- if .tls.enabled }}
+            - name: burrito-datastore-tls
+              mountPath: /etc/burrito/tls
+              readOnly: true
+            {{- end }}
+            {{- if .deployment.extraVolumeMounts }}
+            {{- toYaml .deployment.extraVolumeMounts | nindent 12 }}
+            {{- end }}
+      {{- with .deployment.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .deployment.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .deployment.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .deployment.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: burrito-config
+          configMap:
+            name: burrito-config
+        {{- if and .tls.enabled .tls.certManager.use }}
+        - name: burrito-datastore-tls
+          secret:
+            secretName: {{ .tls.certManager.certificate.spec.secretName }}
+        {{- else if .tls.enabled }}
+        - name: burrito-datastore-tls
+          secret:
+            secretName: {{ .tls.secretName }}
+        {{- end }}
+        {{- if .deployment.extraVolumes }}
+        {{- toYaml .deployment.extraVolumes | nindent 8 }}
+        {{- end }}
+{{- if .service.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: burrito-datastore
+  {{- with mergeOverwrite (deepCopy .metadata) .service.metadata }}
+  labels:
+    {{- toYaml .labels | nindent 4}}
+  annotations:
+    {{- toYaml .annotations | nindent 4}}
+  {{- end }}
+spec:
+  type: {{ .service.type }}
+  {{- if .service.trafficDistribution }}
+  trafficDistribution: {{ .service.trafficDistribution }}
+  {{- end }}
+  ports:
+    {{- toYaml .service.ports | nindent 4 }}
+  selector:
+    {{- toYaml .metadata.labels | nindent 4 }}
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: burrito-datastore
+  {{- with mergeOverwrite (deepCopy .metadata) .serviceAccount.metadata }}
+  labels:
+    {{- toYaml .labels | nindent 4 }}
+  annotations:
+    {{- toYaml .annotations | nindent 4 }}
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: burrito-datastore
+  labels:
+    {{- toYaml .metadata.labels | nindent 4 }}
+  annotations:
+    {{- toYaml .metadata.annotations | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: burrito-datastore
+    namespace: {{ $.Release.Namespace }}
+---
+{{- if and .tls.enabled .tls.certManager.use }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: burrito-datastore
+  {{- with mergeOverwrite (deepCopy .metadata) .tls.certManager.certificate.metadata }}
+  labels:
+    {{- toYaml .labels | nindent 4}}
+  annotations:
+    {{- toYaml .annotations | nindent 4}}
+  {{- end }}
+spec:
+  {{- toYaml .tls.certManager.certificate.spec | nindent 4 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":label(renovate)",
+    ":configMigration",
+    ":semanticPrefixChore"
+  ],
+  "ignorePresets": [
+    ":semanticPrefixFixDepsChoreOthers"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "separateMajorMinor": false,
+      "separateMinorPatch": false,
+      "pinDigests": true,
+      "groupName": "GitHub Actions",
+      "groupSlug": "github-actions",
+      "addLabels": [
+        "gha"
+      ]
+    },
+    {
+      "matchFileNames": [
+        "internal/e2e/docker-compose.yml"
+      ],
+      "separateMajorMinor": false,
+      "separateMinorPatch": false,
+      "groupName": "E2E Docker images",
+      "groupSlug": "e2e-docker",
+      "addLabels": [
+        "e2e"
+      ]
+    },
+    {
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "separateMajorMinor": false,
+      "separateMinorPatch": false,
+      "pinDigests": true,
+      "commitMessagePrefix": "chore(docker):",
+      "groupName": "Docker images",
+      "groupSlug": "docker-all",
+      "addLabels": [
+        "docker"
+      ]
+    },
+    {
+      "matchFileNames": [
+        "ui/**"
+      ],
+      "groupName": "ui dependencies",
+      "groupSlug": "ui-dependencies",
+      "addLabels": [
+        "ui"
+      ]
+    },
+    {
+      "groupName": "go github sdk",
+      "groupSlug": "go-github",
+      "matchDatasources": [
+        "go"
+      ],
+      "matchPackageNames": [
+        "github.com/google/go-github/**",
+        "github.com/bradleyfalzon/ghinstallation/**"
+      ],
+      "separateMajorMinor": false,
+      "separateMultipleMajor": false
+    },
+    {
+      "groupName": "cloud storage libraries",
+      "groupSlug": "cloud-storage-libraries",
+      "matchDatasources": [
+        "go"
+      ],
+      "matchPackageNames": [
+        "cloud.google.com/go/**",
+        "github.com/aws/**",
+        "github.com/Azure/azure-sdk-for-go/**"
+      ],
+      "separateMajorMinor": false,
+      "separateMultipleMajor": false,
+      "separateMinorPatch": false
+    }
+  ],
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ]
+}

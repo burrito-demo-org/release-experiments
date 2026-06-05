@@ -1,0 +1,23 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: concurrent-case-1
+  namespace: default
+spec:
+  action: plan
+  layer:
+    name: concurrent-case-1
+    namespace: default
+    revision: TEST_REVISION
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: concurrent-case-2
+  namespace: default
+spec:
+  action: plan
+  layer:
+    name: concurrent-case-1
+    namespace: default
+    revision: TEST_REVISION
